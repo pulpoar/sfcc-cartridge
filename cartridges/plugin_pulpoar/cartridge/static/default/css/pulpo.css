@@ -1,0 +1,41 @@
+/* Hand-written, not compiled. Sizes: https://docs.pulpoar.com/docs/vto/web/layout */
+#pulpoModal .modal-body {
+    padding: 0;
+}
+
+#pulpoModal iframe {
+    border: 0;
+    display: block;
+    height: 100%;
+    width: 100%;
+}
+
+@media (min-width: 1201px) {
+    /* 1160px iframe plus the 1px border of .modal-content */
+    #pulpoModal .modal-dialog {
+        max-width: 1162px;
+    }
+
+    #pulpoModal .modal-body {
+        flex: none;
+        height: 700px;
+    }
+}
+
+@media (max-width: 1200px) {
+    #pulpoModal .modal-dialog {
+        margin: 0;
+        max-width: none;
+    }
+
+    #pulpoModal .modal-content {
+        border: 0;
+        border-radius: 0;
+        height: 100vh;
+        height: 100dvh;
+    }
+
+    #pulpoModal .modal-body {
+        min-height: 0;
+    }
+}

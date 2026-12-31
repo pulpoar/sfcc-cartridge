@@ -7,14 +7,19 @@ server.append('Show', function (req, res, next) {
     var data = res.getViewData();
 
     var pulpoARSlug = Site.current.getCustomPreferenceValue('pulpoARSlug');
-    var enablePulpoSite = Site.current.getCustomPreferenceValue('enablePulpoAR').value;
-    var enablePulpoProduct = data.product.raw.custom.enablePulpoAR;
-    var pulpoIntegrationStyle = data.product.raw.custom.pulpoIntegrationStyle.value;
+    var sitePreference = Site.current.getCustomPreferenceValue('enablePulpoAR');
+    var enablePulpoSite = sitePreference && sitePreference.value;
+    var apiProduct = data.product && data.product.raw;
+    var enablePulpoProduct = apiProduct && apiProduct.custom.enablePulpoAR;
 
-    if ((enablePulpoSite === 'YES' || (enablePulpoSite === 'PRODUCT' && enablePulpoProduct)) && !empty(pulpoARSlug)) {
+    if (apiProduct && (enablePulpoSite === 'YES' || (enablePulpoSite === 'PRODUCT' && enablePulpoProduct)) && !empty(pulpoARSlug)) {
         data.enablePulpo = true;
         data.pulpoARSlug = pulpoARSlug;
-        data.pulpoIntegrationStyle = pulpoIntegrationStyle;
+        var integrationStyle = apiProduct.custom.pulpoIntegrationStyle;
+        data.pulpoIntegrationStyle = (integrationStyle && integrationStyle.value) || 'popup';
+        // PulpoAR products are SFCC masters, but the page can be opened with a variant ID
+        data.pulpoProductId = (apiProduct.variant || apiProduct.variationGroup ? apiProduct.masterProduct : apiProduct).ID.toLowerCase();
+        data.pulpoVariantId = apiProduct.variant ? apiProduct.ID : '';
     } else {
         data.enablePulpo = false;
     }

@@ -1,3 +1,7 @@
-<div class="pulpo-sdk" data-add-to-cart-url="${pdict.addToCartUrl}">
-    <script src="${pdict.pulpoSDKurl}"></script>
+<div class="pulpo-sdk" data-add-to-cart-url="${pdict.addToCartUrl}" data-add-to-cart-error="${Resource.msg('pulpo.addtocart.error','pulpo',null)}">
+    <isif condition="${!empty(pdict.pulpoSDKurl)}">
+        <script src="${pdict.pulpoSDKurl}"></script>
+    </isif>
+    <iscomment>Deferred so that it runs after SFRA's main.js, which provides jQuery</iscomment>
+    <script defer src="${URLUtils.staticURL('/js/pulpo.js')}"></script>
 </div>

@@ -1,63 +1,89 @@
 'use strict';
 
-function events() {
-    $(function () {
-        if (!pulpoar) {
-            return;
-        }
+/* global pulpoar */
 
-        pulpoar.onGoToProduct((payload) => {
-            if (payload[0].web_link) {
-                window.location.replace(payload[0].web_link);
-            }
-        });
+/**
+ * Shows an alert at the top of the page for 5 seconds
+ * @param {boolean} isError - true for an error, false for a success message
+ * @param {string} message - text to show
+ */
+function showMessage(isError, message) {
+    if ($('.add-to-cart-messages').length === 0) {
+        $('body').append('<div class="add-to-cart-messages"></div>');
+    }
 
-        pulpoar.onAddToCart((payload) => {
-            var addToCartUrl = $('.pulpo-sdk').data('add-to-cart-url');
-            if (payload.length > 0) {
-                payload.forEach(function(item) {
-                    if (addToCartUrl && item.slug) {
-                        var form = {
-                            pid: item.slug.toUpperCase(),
-                            quantity: 1
-                        };
-                        $.ajax({
-                            url: addToCartUrl,
-                            method: 'POST',
-                            data: form,
-                            success: function (response) {
-                                $('.minicart').trigger('count:update', response);
-                                var messageType = response.error ? 'alert-danger' : 'alert-success';
-                                if ($('.add-to-cart-messages').length === 0) {
-                                    $('body').append('<div class="add-to-cart-messages"></div>');
-                                }
-                                $('.add-to-cart-messages').append(
-                                    '<div class="alert ' + messageType + ' add-to-basket-alert text-center" role="alert">'
-                                    + response.message + '</div>'
-                                );
-                                setTimeout(function () {
-                                    $('.add-to-basket-alert').remove();
-                                }, 5000);
-                            }
-                        });
-                    }
-                });
-            }
-        });
+    var $alert = $('<div class="alert add-to-basket-alert text-center" role="alert"></div>')
+        .addClass(isError ? 'alert-danger' : 'alert-success')
+        .text(message);
 
-        $(document).on('click', '[data-attr="color"] button', function (e) {
-            $('#pulpoModal').css('display','block').css('display','none');
-            var variant = $(this).find('span.color-value').data('attr-value').toLowerCase();
-            pulpoar.applyVariantsWithCatalog([variant]);
-        });
+    $('.add-to-cart-messages').append($alert);
 
-        $(document).on('click', '#toggle-pulpo', function (e) {
-            $('#pulpo-image-embed').toggleClass('d-none');
-            $('.primary-images').toggleClass('d-none');
-        });
+    setTimeout(function () {
+        $alert.remove();
+    }, 5000);
+}
+
+/**
+ * Adds the shades to the basket one after another: parallel requests would edit the same basket at once
+ * @param {Object[]} variants - PulpoAR variants, whose slug is the SFCC variant product ID
+ */
+function addToCart(variants) {
+    if (variants.length === 0) {
+        return;
+    }
+
+    var $sdk = $('.pulpo-sdk');
+    var errorMessage = $sdk.attr('data-add-to-cart-error');
+    var next = function () {
+        addToCart(variants.slice(1));
+    };
+
+    if (!variants[0].slug) {
+        showMessage(true, errorMessage);
+        next();
+        return;
+    }
+
+    $.ajax({
+        url: $sdk.attr('data-add-to-cart-url'),
+        method: 'POST',
+        data: { pid: variants[0].slug, quantity: 1 },
+        success: function (response) {
+            $('.minicart').trigger('count:update', response);
+            showMessage(response.error, response.message);
+        },
+        error: function () {
+            showMessage(true, errorMessage);
+        },
+        complete: next
     });
 }
 
-module.exports = {
-    events: events
-};
+$(function () {
+    $(document).on('click', '#toggle-pulpo', function () {
+        $('#pulpo-image-embed').toggleClass('d-none');
+        $('.primary-images').toggleClass('d-none');
+    });
+
+    // The SDK script can be missing: no URL configured, blocked or offline
+    if (typeof pulpoar === 'undefined') {
+        return;
+    }
+
+    pulpoar.onAddToCart(addToCart);
+
+    // Page opened with a shade already chosen. The SDK holds the call until the try-on is ready.
+    var initialVariant = $('[data-pulpo-variant]').attr('data-pulpo-variant');
+    if (initialVariant) {
+        pulpoar.applyVariantsWithCatalog([initialVariant]);
+    }
+
+    // SFRA event, fired after a swatch or other attribute is chosen
+    $('body').on('product:afterAttributeSelect', function (e, response) {
+        var product = response.data.product;
+        // Until every attribute is chosen this is still the master. Quick views show another product.
+        if (product.productType === 'variant' && response.container.closest('.modal').length === 0) {
+            pulpoar.applyVariantsWithCatalog([product.id]);
+        }
+    });
+});

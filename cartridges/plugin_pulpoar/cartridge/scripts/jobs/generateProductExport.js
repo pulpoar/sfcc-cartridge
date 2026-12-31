@@ -61,11 +61,30 @@ function read() {
  */
 function process(apiProduct, params) {
     if ((params.ProcessProducts === 'ENABLED' && apiProduct.custom.enablePulpoAR) || params.ProcessProducts === 'ALL') {
-        if (apiProduct.master) {
+        // Variants are exported with their master. Bundles and sets can't be tried on.
+        if (!apiProduct.variant && !apiProduct.variationGroup && !apiProduct.bundle && !apiProduct.productSet) {
             return apiProduct;
         }
     }
     return {};
+}
+
+/**
+ * Returns the feed entry of one shade.
+ * @param {dw.catalog.Product} product - A variant, or a product without variants.
+ * @returns {Object} The PulpoAR variant. Its slug is the ID that the try-on sends back to add to cart.
+ */
+function getVariant(product) {
+    var image = product.getImage('large');
+    return {
+        id: product.ID,
+        name: product.name,
+        image: image ? image.absURL.toString() : '',
+        thumbnail_color: product.custom.thumbnailColor,
+        slug: product.ID,
+        custom_slug: product.ID,
+        barcode: product.EAN
+    };
 }
 
 /**
@@ -81,28 +100,21 @@ function write(products, params) {
             productObj.id = product.ID;
             productObj.name = product.name;
             productObj.image = prodImg ? prodImg.absURL.toString() : '';
-            productObj.slug = product.ID;
-            if (product.variants.length > 0) {
-                var variants = [];
-                collections.forEach(product.variants, function(variantProduct) {
+            // The try-on iframe URL uses the ID in lower case
+            productObj.slug = product.ID.toLowerCase();
+            productObj.variants = [];
+            if (product.master) {
+                collections.forEach(product.variants, function (variantProduct) {
                     if (variantProduct.online) {
-                        var variant = {};
-                        var variantImg = variantProduct.getImage('large');
-                        var variationValue = variantProduct.variationModel.getVariationValue(variantProduct, variantProduct.variationModel.productVariationAttributes[0]);
-                        variant.id = variantProduct.ID;
-                        variant.name = variantProduct.name;
-                        variant.image = variantImg ? variantImg.absURL.toString() : '';
-                        variant.thumbnail_color = variantProduct.custom.thumbnailColor;
-                        variant.slug = variationValue.value;
-                        variant.custom_slug = variantProduct.ID;
-                        variant.barcode = variant.EAN;
-                        variants.push(variant);
+                        productObj.variants.push(getVariant(variantProduct));
                     }
                 });
-                productObj.variants = variants;
+            } else if (product.online) {
+                // A product without variants is one PulpoAR product with a single shade
+                productObj.variants.push(getVariant(product));
             }
             productObj.brand = {};
-            var brand = product.brand ? product.brand.toLowerCase().trim().replace(' ','-') : '';
+            var brand = product.brand ? product.brand.toLowerCase().trim().replace(/\s+/g, '-') : '';
             productObj.brand.id = brand;
             productObj.brand.name = product.brand;
             productObj.brand.image = product.custom.brandImg ? product.custom.brandImg.absURL.toString() : '';
@@ -111,7 +123,7 @@ function write(products, params) {
             productObj.category = {};
             productObj.category.id = product.primaryCategory ? product.primaryCategory.ID : '';
             productObj.category.name = product.primaryCategory ? product.primaryCategory.displayName : '';
-            productObj.category.image = product.primaryCategory ? product.primaryCategory.image.absURL.toString() : '';
+            productObj.category.image = product.primaryCategory && product.primaryCategory.image ? product.primaryCategory.image.absURL.toString() : '';
             productObj.category.slug = productObj.category.id;
             productObj.category.custom_slug = '';
             productArray.push(productObj);
@@ -125,9 +137,7 @@ function write(products, params) {
  */
 function afterStep(success) {
     if (fileWriter) {
-        if (productArray.length > 0) {
-            fileWriter.write(JSON.stringify(productArray));
-        }
+        fileWriter.write(JSON.stringify(productArray));
         fileWriter.write('}');
         fileWriter.close();
     }
