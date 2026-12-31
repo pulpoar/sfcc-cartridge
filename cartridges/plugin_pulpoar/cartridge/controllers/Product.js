@@ -10,9 +10,11 @@ server.append('Show', function (req, res, next) {
     var sitePreference = Site.current.getCustomPreferenceValue('enablePulpoAR');
     var enablePulpoSite = sitePreference && sitePreference.value;
     var apiProduct = data.product && data.product.raw;
+    // Bundles and sets can't be tried on, and are not exported to PulpoAR
+    var canTryOn = apiProduct && !apiProduct.bundle && !apiProduct.productSet;
     var enablePulpoProduct = apiProduct && apiProduct.custom.enablePulpoAR;
 
-    if (apiProduct && (enablePulpoSite === 'YES' || (enablePulpoSite === 'PRODUCT' && enablePulpoProduct)) && !empty(pulpoARSlug)) {
+    if (canTryOn && (enablePulpoSite === 'YES' || (enablePulpoSite === 'PRODUCT' && enablePulpoProduct)) && !empty(pulpoARSlug)) {
         data.enablePulpo = true;
         data.pulpoARSlug = pulpoARSlug;
         var integrationStyle = apiProduct.custom.pulpoIntegrationStyle;

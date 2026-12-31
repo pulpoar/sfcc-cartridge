@@ -10,6 +10,11 @@
     width: 100%;
 }
 
+/* Above the open pop-up (1050) */
+.add-to-cart-messages {
+    z-index: 1060;
+}
+
 @media (min-width: 1201px) {
     /* 1160px iframe plus the 1px border of .modal-content */
     #pulpoModal .modal-dialog {
@@ -35,7 +40,9 @@
         height: 100dvh;
     }
 
+    /* SFRA stops the body from growing */
     #pulpoModal .modal-body {
+        flex: 1 1 auto;
         min-height: 0;
     }
 }

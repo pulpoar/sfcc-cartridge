@@ -46,7 +46,9 @@ describe('Product-Show', function () {
         assert.equal(data.pulpoVariantId, 'ABC-01');
     });
 
-    it('stays off without a site preference, a product, or the product flag', function () {
+    it('stays off for sets and bundles, and without a site preference, a product, or the product flag', function () {
+        assert.isFalse(show({ raw: { ID: 'A', productSet: true, custom: {} } }, { value: 'YES' }).enablePulpo);
+        assert.isFalse(show({ raw: { ID: 'A', bundle: true, custom: {} } }, { value: 'YES' }).enablePulpo);
         assert.isFalse(show({ raw: { ID: 'A', custom: {} } }, null).enablePulpo);
         assert.isFalse(show(undefined, { value: 'YES' }).enablePulpo);
         assert.isFalse(show({ raw: { ID: 'A', custom: {} } }, { value: 'PRODUCT' }).enablePulpo);

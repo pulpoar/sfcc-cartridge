@@ -50,6 +50,10 @@ function addToCart(variants) {
         data: { pid: variants[0].slug, quantity: 1 },
         success: function (response) {
             $('.minicart').trigger('count:update', response);
+            if (!response.error) {
+                // Makes SFRA reload the mini-cart contents
+                $('body').trigger('product:afterAddToCart', response);
+            }
             showMessage(response.error, response.message);
         },
         error: function () {
@@ -73,17 +77,18 @@ $(function () {
     pulpoar.onAddToCart(addToCart);
 
     // Page opened with a shade already chosen. The SDK holds the call until the try-on is ready.
-    var initialVariant = $('[data-pulpo-variant]').attr('data-pulpo-variant');
-    if (initialVariant) {
-        pulpoar.applyVariantsWithCatalog([initialVariant]);
+    var currentVariant = $('[data-pulpo-variant]').attr('data-pulpo-variant');
+    if (currentVariant) {
+        pulpoar.applyVariantsWithCatalog([currentVariant]);
     }
 
-    // SFRA event, fired after a swatch or other attribute is chosen
+    // SFRA event. It also fires for quantity changes, which must not reset a shade chosen in the try-on.
     $('body').on('product:afterAttributeSelect', function (e, response) {
         var product = response.data.product;
         // Until every attribute is chosen this is still the master. Quick views show another product.
-        if (product.productType === 'variant' && response.container.closest('.modal').length === 0) {
-            pulpoar.applyVariantsWithCatalog([product.id]);
+        if (product.productType === 'variant' && product.id !== currentVariant && response.container.closest('.modal').length === 0) {
+            currentVariant = product.id;
+            pulpoar.applyVariantsWithCatalog([currentVariant]);
         }
     });
 });

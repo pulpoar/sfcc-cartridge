@@ -5,7 +5,7 @@ var FileWriter = require('dw/io/FileWriter');
 var ProductMgr = require('dw/catalog/ProductMgr');
 var currentSite = require('dw/system/Site').getCurrent();
 var collections = require('*/cartridge/scripts/util/collections');
-var prodIter,fileWriter,productArray = [];
+var prodIter, fileWriter, isFirstProduct;
 
 /**
  * Initializes resources and configurations before processing the product feed.
@@ -30,7 +30,8 @@ function beforeStep(params) {
     writeFile.createNewFile();
 
     fileWriter = new FileWriter(writeFile);
-    fileWriter.write('{"products":');
+    fileWriter.write('{"products":[');
+    isFirstProduct = true;
 
     prodIter = ProductMgr.queryAllSiteProducts();
 }
@@ -62,7 +63,8 @@ function read() {
 function process(apiProduct, params) {
     if ((params.ProcessProducts === 'ENABLED' && apiProduct.custom.enablePulpoAR) || params.ProcessProducts === 'ALL') {
         // Variants are exported with their master. Bundles and sets can't be tried on.
-        if (!apiProduct.variant && !apiProduct.variationGroup && !apiProduct.bundle && !apiProduct.productSet) {
+        if (!apiProduct.variant && !apiProduct.variationGroup && !apiProduct.bundle && !apiProduct.productSet
+            && (apiProduct.master || apiProduct.online)) {
             return apiProduct;
         }
     }
@@ -109,7 +111,7 @@ function write(products, params) {
                         productObj.variants.push(getVariant(variantProduct));
                     }
                 });
-            } else if (product.online) {
+            } else {
                 // A product without variants is one PulpoAR product with a single shade
                 productObj.variants.push(getVariant(product));
             }
@@ -126,7 +128,9 @@ function write(products, params) {
             productObj.category.image = product.primaryCategory && product.primaryCategory.image ? product.primaryCategory.image.absURL.toString() : '';
             productObj.category.slug = productObj.category.id;
             productObj.category.custom_slug = '';
-            productArray.push(productObj);
+            // Written one by one: a whole catalog in one string or array can exceed the SFCC quotas
+            fileWriter.write((isFirstProduct ? '' : ',') + JSON.stringify(productObj));
+            isFirstProduct = false;
         }
     });
 }
@@ -137,8 +141,7 @@ function write(products, params) {
  */
 function afterStep(success) {
     if (fileWriter) {
-        fileWriter.write(JSON.stringify(productArray));
-        fileWriter.write('}');
+        fileWriter.write(']}');
         fileWriter.close();
     }
 

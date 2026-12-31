@@ -57,14 +57,15 @@ describe('generateProductExport', function () {
     });
 
     it('exports a product without variants as one product with one shade', function () {
-        var products = runExport([new Product({ ID: 'SINGLE', EAN: '1' })]);
+        var products = runExport([new Product({ ID: 'SINGLE', EAN: '1' }), new Product({ ID: 'OTHER' })]);
+        assert.lengthOf(products, 2);
 
         assert.equal(products[0].slug, 'single');
         assert.deepEqual(products[0].variants.map(function (v) { return v.slug; }), ['SINGLE']);
     });
 
-    it('skips bundles, sets, variation groups and products that are not enabled', function () {
-        var products = [{ bundle: true }, { productSet: true }, { variationGroup: true }, { custom: {} }].map(function (props) {
+    it('skips bundles, sets, variation groups, offline single products and products that are not enabled', function () {
+        var products = [{ bundle: true }, { productSet: true }, { variationGroup: true }, { custom: {} }, { online: false }].map(function (props) {
             return new Product(props);
         });
 

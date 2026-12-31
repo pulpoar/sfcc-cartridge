@@ -46,6 +46,15 @@ This import creates the following custom attributes and job definition:
 | `pulpoARSlug` | String | Your PulpoAR project slug. |
 | `pulpoSDKurl` | String | URL to the PulpoAR plugin SDK script. |
 
+# Upgrading from 0.0.1
+
+Earlier versions sent the variant slug to the basket in upper case, and this README asked for lower-case slugs. The slug is now sent unchanged. Follow this order:
+
+1. In PulpoAR, change each variant slug to the exact SFCC variant product ID. For IDs in upper case, the old version keeps working with these slugs.
+2. Delete `main.js` from this cartridge's `client/default/js` and `static/default/js` folders on your instance. If your own `main.js` includes `pulpo`, remove that line. Otherwise the script runs twice.
+3. Upload the new version.
+4. If you use only the Page Designer component, set **Enable Pulpo AR** to **YES FOR PAGE DESIGNER ONLY**. With **NO**, the SDK is no longer loaded.
+
 # Template Conflicts
 
 Each template in the following table is present in multiple cartridges. If the file exists in the app\_storefront\_base cartridge and in this plugin cartridge, the plugin template overrides the base template. The presence of a template file in multiple plugin cartridges indicates a conflict that you have to resolve in a customization cartridge. However, if you are using only one of the conflicting plugin cartridges, no action is necessary.
@@ -93,7 +102,7 @@ After importing the metadata, go to **Merchant Tools** > **Site Preferences** > 
 | Value | Behavior |
 | :--- | :--- |
 | **NO** (default) | Virtual Try-on does not appear on any product detail page, and the SDK is not loaded on any page. |
-| **YES FOR ALL PRODUCTS** | Virtual Try-on appears on every product detail page. |
+| **YES FOR ALL PRODUCTS** | Virtual Try-on appears on every product detail page, except product sets and bundles. |
 | **YES FOR SELECTED PRODUCTS** | Virtual Try-on appears only on products where the product-level `enablePulpoAR` boolean is `true`. |
 | **YES FOR PAGE DESIGNER ONLY** | Virtual Try-on does not appear on product detail pages. The Page Designer component remains available. |
 
