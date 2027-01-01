@@ -11,19 +11,19 @@ function Product(props) {
     Object.assign(this, { custom: { enablePulpoAR: true }, online: true, getImage: function () { return null; } }, props);
 }
 
-function runExport(products, mode) {
-    var output = '';
+function runJob(products, mode, success) {
+    var result = { writes: [], closed: [] };
     function File() {}
     File.IMPEX = 'IMPEX';
     File.SEPARATOR = '/';
     File.prototype = { exists: function () { return false; }, mkdirs: function () {}, createNewFile: function () {} };
     function FileWriter() {}
-    FileWriter.prototype = { write: function (text) { output += text; }, close: function () {} };
+    FileWriter.prototype = { write: function (text) { result.writes.push(text); }, close: function () { result.closed.push('file'); } };
 
     var job = proxyquire(JOB, {
         'dw/io/File': File,
         'dw/io/FileWriter': FileWriter,
-        'dw/catalog/ProductMgr': { queryAllSiteProducts: function () { return { close: function () {} }; } },
+        'dw/catalog/ProductMgr': { queryAllSiteProducts: function () { return { close: function () { result.closed.push('products'); } }; } },
         'dw/system/Site': { getCurrent: function () { return { ID: 'Site' }; } },
         '*/cartridge/scripts/util/collections': { forEach: function (list, callback) { list.forEach(callback); } }
     });
@@ -31,8 +31,12 @@ function runExport(products, mode) {
 
     job.beforeStep(params);
     job.write(products.map(function (product) { return job.process(product, params); }), params);
-    job.afterStep(true);
-    return JSON.parse(output).products;
+    job.afterStep(success);
+    return result;
+}
+
+function runExport(products, mode) {
+    return JSON.parse(runJob(products, mode, true).writes.join('')).products;
 }
 
 describe('generateProductExport', function () {
@@ -70,6 +74,23 @@ describe('generateProductExport', function () {
         });
 
         assert.deepEqual(runExport(products, 'ENABLED'), []);
+    });
+
+    it('skips a master without online variants', function () {
+        var offline = new Product({ ID: 'A-1', variant: true, online: false });
+        assert.deepEqual(runExport([new Product({ ID: 'A', master: true, variants: [offline] })]), []);
+    });
+
+    it('writes products one by one and closes the file and the product list', function () {
+        var result = runJob([new Product({ ID: 'A' }), new Product({ ID: 'B' })], 'ALL', true);
+        assert.lengthOf(result.writes, 4); // opening, two products, ending
+        assert.deepEqual(result.closed, ['file', 'products']);
+    });
+
+    it('leaves a failed export as invalid JSON and still closes everything', function () {
+        var result = runJob([new Product({ ID: 'A' })], 'ALL', false);
+        assert.throws(function () { JSON.parse(result.writes.join('')); });
+        assert.deepEqual(result.closed, ['file', 'products']);
     });
 
     it('accepts a category without an image and a brand with several words', function () {

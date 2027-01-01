@@ -46,6 +46,12 @@ describe('Product-Show', function () {
         assert.equal(data.pulpoVariantId, 'ABC-01');
     });
 
+    it('uses the master ID for a variation group, without a chosen shade', function () {
+        var data = show({ raw: { ID: 'ABC-G', variationGroup: true, masterProduct: { ID: 'ABC' }, custom: {} } }, { value: 'YES' });
+        assert.equal(data.pulpoProductId, 'abc');
+        assert.equal(data.pulpoVariantId, '');
+    });
+
     it('stays off for sets and bundles, and without a site preference, a product, or the product flag', function () {
         assert.isFalse(show({ raw: { ID: 'A', productSet: true, custom: {} } }, { value: 'YES' }).enablePulpo);
         assert.isFalse(show({ raw: { ID: 'A', bundle: true, custom: {} } }, { value: 'YES' }).enablePulpo);

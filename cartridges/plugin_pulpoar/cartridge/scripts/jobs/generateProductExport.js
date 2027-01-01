@@ -115,6 +115,9 @@ function write(products, params) {
                 // A product without variants is one PulpoAR product with a single shade
                 productObj.variants.push(getVariant(product));
             }
+            if (productObj.variants.length === 0) {
+                return; // No online shade to try on
+            }
             productObj.brand = {};
             var brand = product.brand ? product.brand.toLowerCase().trim().replace(/\s+/g, '-') : '';
             productObj.brand.id = brand;
@@ -141,7 +144,10 @@ function write(products, params) {
  */
 function afterStep(success) {
     if (fileWriter) {
-        fileWriter.write(']}');
+        // A failed export stays invalid JSON, so that it can't be imported as a complete catalog
+        if (success) {
+            fileWriter.write(']}');
+        }
         fileWriter.close();
     }
 

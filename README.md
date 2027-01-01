@@ -50,10 +50,13 @@ This import creates the following custom attributes and job definition:
 
 Earlier versions sent the variant slug to the basket in upper case, and this README asked for lower-case slugs. The slug is now sent unchanged. Follow this order:
 
-1. In PulpoAR, change each variant slug to the exact SFCC variant product ID. For IDs in upper case, the old version keeps working with these slugs.
-2. Delete `main.js` from this cartridge's `client/default/js` and `static/default/js` folders on your instance. If your own `main.js` includes `pulpo`, remove that line. Otherwise the script runs twice.
-3. Upload the new version.
-4. If you use only the Page Designer component, set **Enable Pulpo AR** to **YES FOR PAGE DESIGNER ONLY**. With **NO**, the SDK is no longer loaded.
+1. In PulpoAR, check both kinds of slug:
+   - Variant slug: the exact SFCC variant product ID. For IDs in upper case, the old version keeps working with these slugs.
+   - Product slug: the SFCC master product ID in lower case, or the product's own ID in lower case if it has no variants. The old version used the variant ID on pages opened with a variant, so products created under variant IDs are no longer found.
+2. If another cartridge has its own copy of `productDetails.isml`, `descriptionAndDetails.isml`, `pulpoModal.isml`, `pulpoEmbed.isml` or `pulpoSDK.isml`, merge the changes from this version into it. Publish the merged copies together with step 4.
+3. Delete `main.js` from this cartridge's `client/default/js` and `static/default/js` folders on your instance. If your own `main.js` includes `pulpo`, remove that line. Otherwise the script runs twice.
+4. Upload the new version. The try-on button and add to cart don't work between steps 3 and 4, so do both in a new code version and then activate it.
+5. If you use only the Page Designer component, set **Enable Pulpo AR** to **YES FOR PAGE DESIGNER ONLY**. With **NO**, the SDK is no longer loaded.
 
 # Template Conflicts
 
@@ -173,7 +176,7 @@ The job definition is included in `metadata/jobs.xml` and is imported with the m
 
 ### Output format
 
-The job exports master products with their variants, and products without variants as one product with a single variant. Bundles and product sets are skipped. For each product, the JSON includes:
+The job exports master products with their variants, and products without variants as one product with a single variant. Bundles, product sets and products without an online variant are skipped. If the job fails, the file is left as incomplete JSON. For each product, the JSON includes:
 
 - `id`, `name`, `image` (large image URL), `slug` (product ID in lower case, as used in the iframe URL)
 - `variants[]` — online variants only, each with: `id`, `name`, `image`, `thumbnail_color` (from `thumbnailColor` custom attribute), `slug` and `custom_slug` (SFCC variant product ID), `barcode` (EAN)
@@ -217,7 +220,7 @@ The cartridge loads a client-side script (`pulpo.js`) that wires up the followin
 | **Shade sync** | When a shopper chooses a shade on the product page, the cartridge calls `pulpoar.applyVariantsWithCatalog()` with the SFCC variant product ID. It uses SFRA's `product:afterAttributeSelect` event, once every attribute is chosen. A page opened with a variant ID applies that shade at the start. |
 | **Image toggle** | In **Embed to Images** mode, the "Virtual Try-on" button (id `toggle-pulpo`) toggles visibility between the product image carousel and the VTO iframe. |
 
-> **Note on product ID mapping:** In PulpoAR, set each product's slug to the SFCC master product ID in **lower case**, and each variant's slug to the exact SFCC variant product ID that the basket accepts. For a product without variants, use its own ID for both.
+> **Note on product ID mapping:** In PulpoAR, set each product's slug to the SFCC master product ID in **lower case**, and each variant's slug to the exact SFCC variant product ID that the basket accepts. For a product without variants, use its own ID for both: lower case for the product slug, unchanged for the variant slug.
 
 ---
 

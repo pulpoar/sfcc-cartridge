@@ -23,32 +23,38 @@ function showMessage(isError, message) {
     }, 5000);
 }
 
+var pendingVariants = [];
+var isAdding = false;
+
 /**
- * Adds the shades to the basket one after another: parallel requests would edit the same basket at once
- * @param {Object[]} variants - PulpoAR variants, whose slug is the SFCC variant product ID
+ * Adds the next waiting shade to the basket. One request at a time: parallel requests would edit the same basket at once.
  */
-function addToCart(variants) {
-    if (variants.length === 0) {
+function addNextToCart() {
+    isAdding = pendingVariants.length > 0;
+    if (!isAdding) {
         return;
     }
 
     var $sdk = $('.pulpo-sdk');
     var errorMessage = $sdk.attr('data-add-to-cart-error');
-    var next = function () {
-        addToCart(variants.slice(1));
-    };
+    // The slug of a PulpoAR variant is the SFCC variant product ID
+    var pid = pendingVariants.shift().slug;
 
-    if (!variants[0].slug) {
+    if (!pid) {
         showMessage(true, errorMessage);
-        next();
+        addNextToCart();
         return;
     }
 
     $.ajax({
         url: $sdk.attr('data-add-to-cart-url'),
         method: 'POST',
-        data: { pid: variants[0].slug, quantity: 1 },
+        data: { pid: pid, quantity: 1 },
+        // Without a limit, one hanging request would block every later shade
+        timeout: 30000,
         success: function (response) {
+            // First, so that an error in a store's own event handler can't stop the queue
+            addNextToCart();
             $('.minicart').trigger('count:update', response);
             if (!response.error) {
                 // Makes SFRA reload the mini-cart contents
@@ -57,9 +63,9 @@ function addToCart(variants) {
             showMessage(response.error, response.message);
         },
         error: function () {
+            addNextToCart();
             showMessage(true, errorMessage);
-        },
-        complete: next
+        }
     });
 }
 
@@ -74,7 +80,12 @@ $(function () {
         return;
     }
 
-    pulpoar.onAddToCart(addToCart);
+    pulpoar.onAddToCart(function (variants) {
+        pendingVariants = pendingVariants.concat(variants);
+        if (!isAdding) {
+            addNextToCart();
+        }
+    });
 
     // Page opened with a shade already chosen. The SDK holds the call until the try-on is ready.
     var currentVariant = $('[data-pulpo-variant]').attr('data-pulpo-variant');
@@ -85,10 +96,15 @@ $(function () {
     // SFRA event. It also fires for quantity changes, which must not reset a shade chosen in the try-on.
     $('body').on('product:afterAttributeSelect', function (e, response) {
         var product = response.data.product;
-        // Until every attribute is chosen this is still the master. Quick views show another product.
-        if (product.productType === 'variant' && product.id !== currentVariant && response.container.closest('.modal').length === 0) {
-            currentVariant = product.id;
-            pulpoar.applyVariantsWithCatalog([currentVariant]);
+        // Quick views show another product
+        if (response.container.closest('.modal').length > 0) {
+            return;
         }
+        // Until every attribute is chosen this is still the master
+        if (product.productType === 'variant' && product.id !== currentVariant) {
+            pulpoar.applyVariantsWithCatalog([product.id]);
+        }
+        // Also remembers the master, so that a shade can be cleared and chosen again
+        currentVariant = product.id;
     });
 });
