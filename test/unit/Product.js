@@ -42,13 +42,13 @@ describe('Product-Show', function () {
 
     it('uses the master ID in the try-on URL when the page is opened with a variant', function () {
         var data = show({ raw: { ID: 'ABC-01', variant: true, masterProduct: { ID: 'ABC' }, custom: {} } }, { value: 'YES' });
-        assert.equal(data.pulpoProductId, 'abc');
+        assert.equal(data.pulpoProductId, 'ABC');
         assert.equal(data.pulpoVariantId, 'ABC-01');
     });
 
     it('uses the master ID for a variation group, without a chosen shade', function () {
         var data = show({ raw: { ID: 'ABC-G', variationGroup: true, masterProduct: { ID: 'ABC' }, custom: {} } }, { value: 'YES' });
-        assert.equal(data.pulpoProductId, 'abc');
+        assert.equal(data.pulpoProductId, 'ABC');
         assert.equal(data.pulpoVariantId, '');
     });
 

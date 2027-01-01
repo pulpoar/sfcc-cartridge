@@ -20,7 +20,7 @@ server.append('Show', function (req, res, next) {
         var integrationStyle = apiProduct.custom.pulpoIntegrationStyle;
         data.pulpoIntegrationStyle = (integrationStyle && integrationStyle.value) || 'popup';
         // PulpoAR products are SFCC masters, but the page can be opened with a variant ID
-        data.pulpoProductId = (apiProduct.variant || apiProduct.variationGroup ? apiProduct.masterProduct : apiProduct).ID.toLowerCase();
+        data.pulpoProductId = (apiProduct.variant || apiProduct.variationGroup ? apiProduct.masterProduct : apiProduct).ID;
         data.pulpoVariantId = apiProduct.variant ? apiProduct.ID : '';
     } else {
         data.enablePulpo = false;

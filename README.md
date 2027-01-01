@@ -48,12 +48,12 @@ This import creates the following custom attributes and job definition:
 
 # Upgrading from 0.0.1
 
-Earlier versions sent the variant slug to the basket in upper case, and this README asked for lower-case slugs. The slug is now sent unchanged. Follow this order:
+Earlier versions sent the variant slug to the basket in upper case, and this README asked for lower-case slugs. They also turned the product ID in the try-on URL into lower case. Both IDs are now used unchanged. Follow this order:
 
 1. In PulpoAR, check both kinds of slug:
    - Variant slug: the exact SFCC variant product ID. For IDs in upper case, the old version keeps working with these slugs.
-   - Product slug: the SFCC master product ID in lower case, or the product's own ID in lower case if it has no variants. The old version used the variant ID on pages opened with a variant, so products created under variant IDs are no longer found. If you have any, do this for each master before the upgrade:
-     1. Keep the product slugs. Set **Custom slug** in PulpoAR to the master product ID in lower case on **every** PulpoAR product with shades of that master, including one whose slug is already the master ID. Several products can share one custom slug.
+   - Product slug: the exact SFCC master product ID, or the product's own ID if it has no variants. PulpoAR product URLs are case-sensitive. The old version used lower case, and the variant ID on pages opened with a variant. Products whose slug is a variant ID, or a lower-case copy of an ID with capitals, are no longer found. If you have any, do this for each master (or product without variants) before the upgrade:
+     1. Keep the product slugs. Set **Custom slug** in PulpoAR to the exact master product ID (or the product's own ID) on **every** PulpoAR product with shades of that master, including one whose slug is already the master ID. Several products can share one custom slug.
      2. If a shade is in more than one of these products, keep it in the product whose slug is that shade's variant ID, and delete the other copies. Otherwise the try-on shows it twice.
      3. Check the variant slugs again. PulpoAR can refuse a slug that another shade in the project already has, so a copy may have had a different one.
 
@@ -185,7 +185,7 @@ The job definition is included in `metadata/jobs.xml` and is imported with the m
 
 The job exports master products with their variants, and products without variants as one product with a single variant. Bundles, product sets and products without an online variant are skipped. If the job fails, the file is left as incomplete JSON. For each product, the JSON includes:
 
-- `id`, `name`, `image` (large image URL), `slug` (product ID in lower case, as used in the iframe URL)
+- `id`, `name`, `image` (large image URL), `slug` (product ID, as used in the iframe URL)
 - `variants[]` — online variants only, each with: `id`, `name`, `image`, `thumbnail_color` (from `thumbnailColor` custom attribute), `slug` and `custom_slug` (SFCC variant product ID), `barcode` (EAN)
 - `brand` — `id` (slugified), `name`, `image` (from `brandImg` custom attribute), `slug`
 - `category` — primary category `id`, `name`, `image`, `slug`
@@ -227,7 +227,7 @@ The cartridge loads a client-side script (`pulpo.js`) that wires up the followin
 | **Shade sync** | When a shopper chooses a shade on the product page, the cartridge calls `pulpoar.applyVariantsWithCatalog()` with the SFCC variant product ID. It uses SFRA's `product:afterAttributeSelect` event, once every attribute is chosen. A page opened with a variant ID applies that shade at the start. |
 | **Image toggle** | In **Embed to Images** mode, the "Virtual Try-on" button (id `toggle-pulpo`) toggles visibility between the product image carousel and the VTO iframe. |
 
-> **Note on product ID mapping:** In PulpoAR, set each product's slug to the SFCC master product ID in **lower case**, and each variant's slug to the exact SFCC variant product ID that the basket accepts. For a product without variants, use its own ID for both: lower case for the product slug, unchanged for the variant slug.
+> **Note on product ID mapping:** In PulpoAR, set each product's slug to the exact SFCC master product ID, and each variant's slug to the exact SFCC variant product ID that the basket accepts. For a product without variants, use its own ID for both. Upper and lower case must match.
 
 ---
 
