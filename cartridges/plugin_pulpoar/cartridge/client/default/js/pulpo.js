@@ -30,15 +30,16 @@ var isAdding = false;
  * Adds the next waiting shade to the basket. One request at a time: parallel requests would edit the same basket at once.
  */
 function addNextToCart() {
-    isAdding = pendingVariants.length > 0;
-    if (!isAdding) {
+    isAdding = false;
+    if (pendingVariants.length === 0) {
         return;
     }
 
     var $sdk = $('.pulpo-sdk');
     var errorMessage = $sdk.attr('data-add-to-cart-error');
     // The slug of a PulpoAR variant is the SFCC variant product ID
-    var pid = pendingVariants.shift().slug;
+    var variant = pendingVariants.shift();
+    var pid = variant && variant.slug;
 
     if (!pid) {
         showMessage(true, errorMessage);
@@ -46,26 +47,29 @@ function addNextToCart() {
         return;
     }
 
-    $.ajax({
+    var request = $.ajax({
         url: $sdk.attr('data-add-to-cart-url'),
         method: 'POST',
         data: { pid: pid, quantity: 1 },
         // Without a limit, one hanging request would block every later shade
-        timeout: 30000,
-        success: function (response) {
-            // First, so that an error in a store's own event handler can't stop the queue
-            addNextToCart();
-            $('.minicart').trigger('count:update', response);
-            if (!response.error) {
-                // Makes SFRA reload the mini-cart contents
-                $('body').trigger('product:afterAddToCart', response);
-            }
-            showMessage(response.error, response.message);
-        },
-        error: function () {
-            addNextToCart();
-            showMessage(true, errorMessage);
+        timeout: 30000
+    });
+    // Only now: if a store's own Ajax handler throws above, the queue must not stay busy
+    isAdding = true;
+
+    request.done(function (response) {
+        // First, so that an error in a store's own event handler can't stop the queue
+        addNextToCart();
+        $('.minicart').trigger('count:update', response);
+        if (!response.error) {
+            // Makes SFRA reload the mini-cart contents
+            $('body').trigger('product:afterAddToCart', response);
         }
+        showMessage(response.error, response.message);
+    }).fail(function () {
+        // Unlike the "error" option, this also runs when a store's "beforeSend" cancels the request
+        addNextToCart();
+        showMessage(true, errorMessage);
     });
 }
 
