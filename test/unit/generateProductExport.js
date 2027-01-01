@@ -54,7 +54,7 @@ describe('generateProductExport', function () {
         var products = runExport([new Product({ ID: 'MASTER1', master: true, variants: [variant, offline] }), variant]);
 
         assert.lengthOf(products, 1);
-        assert.equal(products[0].slug, 'master1');
+        assert.equal(products[0].slug, 'MASTER1');
         assert.lengthOf(products[0].variants, 1);
         assert.equal(products[0].variants[0].slug, 'Red-01');
         assert.equal(products[0].variants[0].barcode, '869');
@@ -64,7 +64,7 @@ describe('generateProductExport', function () {
         var products = runExport([new Product({ ID: 'SINGLE', EAN: '1' }), new Product({ ID: 'OTHER' })]);
         assert.lengthOf(products, 2);
 
-        assert.equal(products[0].slug, 'single');
+        assert.equal(products[0].slug, 'SINGLE');
         assert.deepEqual(products[0].variants.map(function (v) { return v.slug; }), ['SINGLE']);
     });
 

@@ -102,8 +102,8 @@ function write(products, params) {
             productObj.id = product.ID;
             productObj.name = product.name;
             productObj.image = prodImg ? prodImg.absURL.toString() : '';
-            // The try-on iframe URL uses the ID in lower case
-            productObj.slug = product.ID.toLowerCase();
+            // The try-on iframe URL uses the same ID
+            productObj.slug = product.ID;
             productObj.variants = [];
             if (product.master) {
                 collections.forEach(product.variants, function (variantProduct) {
