@@ -52,9 +52,12 @@ Earlier versions sent the variant slug to the basket in upper case, and this REA
 
 1. In PulpoAR, check both kinds of slug:
    - Variant slug: the exact SFCC variant product ID. For IDs in upper case, the old version keeps working with these slugs.
-   - Product slug: the SFCC master product ID in lower case, or the product's own ID in lower case if it has no variants. The old version used the variant ID on pages opened with a variant, so products created under variant IDs are no longer found. If you have any, keep their slugs and check each master before the upgrade:
-     - If one PulpoAR product has the master ID as its slug and contains all the shades, change nothing. Both versions already work.
-     - Otherwise, set **Custom slug** in PulpoAR to the master product ID in lower case on **every** PulpoAR product with shades of that master, including one whose slug is already the master ID. Several products can share one custom slug, but each shade must be in only one of them. Both versions then work.
+   - Product slug: the SFCC master product ID in lower case, or the product's own ID in lower case if it has no variants. The old version used the variant ID on pages opened with a variant, so products created under variant IDs are no longer found. If you have any, do this for each master before the upgrade:
+     1. Keep the product slugs. Set **Custom slug** in PulpoAR to the master product ID in lower case on **every** PulpoAR product with shades of that master, including one whose slug is already the master ID. Several products can share one custom slug.
+     2. If a shade is in more than one of these products, keep it in the product whose slug is that shade's variant ID, and delete the other copies. Otherwise the try-on shows it twice.
+     3. Check the variant slugs again. PulpoAR can refuse a slug that another shade in the project already has, so a copy may have had a different one.
+
+     The old and the new version then both work with these products.
 2. If you use only the Page Designer component and **Enable Pulpo AR** is **NO**, set it to **YES FOR PAGE DESIGNER ONLY**. With **NO**, the new version doesn't load the SDK. Do this on every instance, including Production: code replication doesn't copy site preferences.
 3. On a sandbox or Staging, prepare a new code version that contains **all** your cartridges, and do steps 4 to 6 there. **Add** in Business Manager creates an empty code version, so upload every cartridge to it. Activating a version without `app_storefront_base` or your other cartridges breaks the whole storefront.
 4. If another cartridge has its own copy of `productDetails.isml`, `descriptionAndDetails.isml`, `pulpoModal.isml`, `pulpoEmbed.isml` or `pulpoSDK.isml`, merge the changes from this version into it.
