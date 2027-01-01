@@ -76,7 +76,7 @@ Each template in the following table is present in multiple cartridges. If the f
 
 The client script, `cartridge/client/default/js/pulpo.js`, is loaded as its own file by the `app.template.afterFooter` hook. The cartridge doesn't override `main.js`.
 
-> **Note:** All VTO iframes include the `allow="camera *;"` attribute, which grants the embedded PulpoAR experience access to the shopper's camera for live try-on. If you customize any template that contains a VTO iframe, this attribute must be preserved — without it, the browser will block camera access and the try-on will not work.
+> **Note:** All VTO iframes include the `allow="camera https://plugin.pulpoar.com"` attribute, which grants only the embedded PulpoAR experience access to the shopper's camera for live try-on. If you customize any template that contains a VTO iframe, this attribute must be preserved — without it, the browser will block camera access and the try-on will not work.
 
 # Getting Started
 
