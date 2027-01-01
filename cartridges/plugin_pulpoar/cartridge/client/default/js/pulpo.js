@@ -47,15 +47,21 @@ function addNextToCart() {
         return;
     }
 
-    var request = $.ajax({
-        url: $sdk.attr('data-add-to-cart-url'),
-        method: 'POST',
-        data: { pid: pid, quantity: 1 },
-        // Without a limit, one hanging request would block every later shade
-        timeout: 30000
-    });
-    // Only now: if a store's own Ajax handler throws above, the queue must not stay busy
     isAdding = true;
+    var request;
+    try {
+        request = $.ajax({
+            url: $sdk.attr('data-add-to-cart-url'),
+            method: 'POST',
+            data: { pid: pid, quantity: 1 },
+            // Without a limit, one hanging request would block every later shade
+            timeout: 30000
+        });
+    } catch (e) {
+        // A store's own Ajax handler failed: show the error and go on with the next shade
+        console.error(e); // eslint-disable-line no-console
+        request = $.Deferred().reject();
+    }
 
     request.done(function (response) {
         // First, so that an error in a store's own event handler can't stop the queue

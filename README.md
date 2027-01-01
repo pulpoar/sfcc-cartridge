@@ -52,13 +52,13 @@ Earlier versions sent the variant slug to the basket in upper case, and this REA
 
 1. In PulpoAR, check both kinds of slug:
    - Variant slug: the exact SFCC variant product ID. For IDs in upper case, the old version keeps working with these slugs.
-   - Product slug: the SFCC master product ID in lower case, or the product's own ID in lower case if it has no variants. The old version used the variant ID on pages opened with a variant, so products created under variant IDs are no longer found.
+   - Product slug: the SFCC master product ID in lower case, or the product's own ID in lower case if it has no variants. The old version used the variant ID on pages opened with a variant, so products created under variant IDs are no longer found. If you have any, add products under the master IDs now, and remove the old ones only after step 7.
 2. If you use only the Page Designer component and **Enable Pulpo AR** is **NO**, set it to **YES FOR PAGE DESIGNER ONLY**. With **NO**, the new version doesn't load the SDK.
-3. Make a copy of your active code version, and do steps 4 to 6 in the copy. Changing the live version would break the try-on until the last step.
+3. On a sandbox or Staging, prepare a new code version that contains **all** your cartridges, and do steps 4 to 6 there. **Add** in Business Manager creates an empty code version, so upload every cartridge to it. Activating a version without `app_storefront_base` or your other cartridges breaks the whole storefront.
 4. If another cartridge has its own copy of `productDetails.isml`, `descriptionAndDetails.isml`, `pulpoModal.isml`, `pulpoEmbed.isml` or `pulpoSDK.isml`, merge the changes from this version into it.
 5. Delete `main.js` from this cartridge's `client/default/js` and `static/default/js` folders. If your own `main.js` includes `pulpo`, remove that line, then compile and upload that cartridge again. Otherwise the script runs twice.
 6. Upload the new version of this cartridge.
-7. Activate the copy.
+7. Activate the new code version and test it. Then replicate it from Staging to Production.
 
 # Template Conflicts
 
