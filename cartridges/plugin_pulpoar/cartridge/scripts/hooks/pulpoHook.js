@@ -1,16 +1,16 @@
 'use strict';
 
 /**
- * Renders Pulpo AR SDK
+ * Renders the Pulpo AR SDK and the storefront script
  * @returns {void}
  */
 exports.afterFooter = function () {
     var Site = require('dw/system/Site');
 
     var pulpoSDKurl = Site.current.getCustomPreferenceValue('pulpoSDKurl');
-    var enablePulpoSite = Site.current.getCustomPreferenceValue('enablePulpoAR').value;
+    var sitePreference = Site.current.getCustomPreferenceValue('enablePulpoAR');
 
-    if (!enablePulpoSite || empty(pulpoSDKurl)) {
+    if (!sitePreference || !sitePreference.value || sitePreference.value === 'NO') {
         return;
     }
 

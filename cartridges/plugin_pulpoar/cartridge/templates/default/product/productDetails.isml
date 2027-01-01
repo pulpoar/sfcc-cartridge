@@ -4,6 +4,9 @@
         var assets = require('*/cartridge/scripts/assets');
         assets.addJs('/js/productDetail.js');
         assets.addCss('/css/product/detail.css');
+        if (pdict.enablePulpo) {
+            assets.addCss('/css/pulpo.css');
+        }
     </isscript>
 
     <isset name="product" value="${pdict.product}" scope="page" />
@@ -33,7 +36,7 @@
 
                 <isif condition="${pdict.pulpoIntegrationStyle === 'image'}">
                     <div id="pulpo-image-embed" class="col-12 col-sm-6 d-none">
-                        <iframe src="https://plugin.pulpoar.com/vto/${pdict.pulpoARSlug}/product/${product.id.toLowerCase()}" allow="camera *;" style="border: none;width: 100%;height: 720px;"></iframe>
+                        <iframe src="https://plugin.pulpoar.com/vto/${pdict.pulpoARSlug}/product/${pdict.pulpoProductId}" title="${Resource.msg('pulpo.iframe.title','pulpo',null)}" allow="camera https://plugin.pulpoar.com" style="border: none;width: 100%;height: 720px;"></iframe>
                     </div>
                 </isif>
 
@@ -136,7 +139,7 @@
                         </div>
 
                         <isif condition="${pdict.enablePulpo}">
-                            <div class="row">
+                            <div class="row" data-pulpo-variant="${pdict.pulpoVariantId}">
                                 <div class="col-12">
                                     <isif condition="${pdict.pulpoIntegrationStyle === 'popup'}">
                                         <isinclude template="modals/pulpoModal"/>

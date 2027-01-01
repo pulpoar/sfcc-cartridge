@@ -1,63 +1,120 @@
 'use strict';
 
-function events() {
-    $(function () {
-        if (!pulpoar) {
-            return;
+/* global pulpoar */
+
+/**
+ * Shows an alert at the top of the page for 5 seconds
+ * @param {boolean} isError - true for an error, false for a success message
+ * @param {string} message - text to show
+ */
+function showMessage(isError, message) {
+    if ($('.add-to-cart-messages').length === 0) {
+        $('body').append('<div class="add-to-cart-messages"></div>');
+    }
+
+    var $alert = $('<div class="alert add-to-basket-alert text-center" role="alert"></div>')
+        .addClass(isError ? 'alert-danger' : 'alert-success')
+        .text(message);
+
+    $('.add-to-cart-messages').append($alert);
+
+    setTimeout(function () {
+        $alert.remove();
+    }, 5000);
+}
+
+var pendingVariants = [];
+var isAdding = false;
+
+/**
+ * Adds the next waiting shade to the basket. One request at a time: parallel requests would edit the same basket at once.
+ */
+function addNextToCart() {
+    isAdding = false;
+    if (pendingVariants.length === 0) {
+        return;
+    }
+
+    var $sdk = $('.pulpo-sdk');
+    var errorMessage = $sdk.attr('data-add-to-cart-error');
+    // The slug of a PulpoAR variant is the SFCC variant product ID
+    var variant = pendingVariants.shift();
+    var pid = variant && variant.slug;
+
+    if (!pid) {
+        showMessage(true, errorMessage);
+        addNextToCart();
+        return;
+    }
+
+    isAdding = true;
+    var request;
+    try {
+        request = $.ajax({
+            url: $sdk.attr('data-add-to-cart-url'),
+            method: 'POST',
+            data: { pid: pid, quantity: 1 },
+            // Without a limit, one hanging request would block every later shade
+            timeout: 30000
+        });
+    } catch (e) {
+        // A store's own Ajax handler failed: show the error and go on with the next shade
+        console.error(e); // eslint-disable-line no-console
+        request = $.Deferred().reject();
+    }
+
+    request.done(function (response) {
+        // First, so that an error in a store's own event handler can't stop the queue
+        addNextToCart();
+        $('.minicart').trigger('count:update', response);
+        if (!response.error) {
+            // Makes SFRA reload the mini-cart contents
+            $('body').trigger('product:afterAddToCart', response);
         }
-
-        pulpoar.onGoToProduct((payload) => {
-            if (payload[0].web_link) {
-                window.location.replace(payload[0].web_link);
-            }
-        });
-
-        pulpoar.onAddToCart((payload) => {
-            var addToCartUrl = $('.pulpo-sdk').data('add-to-cart-url');
-            if (payload.length > 0) {
-                payload.forEach(function(item) {
-                    if (addToCartUrl && item.slug) {
-                        var form = {
-                            pid: item.slug.toUpperCase(),
-                            quantity: 1
-                        };
-                        $.ajax({
-                            url: addToCartUrl,
-                            method: 'POST',
-                            data: form,
-                            success: function (response) {
-                                $('.minicart').trigger('count:update', response);
-                                var messageType = response.error ? 'alert-danger' : 'alert-success';
-                                if ($('.add-to-cart-messages').length === 0) {
-                                    $('body').append('<div class="add-to-cart-messages"></div>');
-                                }
-                                $('.add-to-cart-messages').append(
-                                    '<div class="alert ' + messageType + ' add-to-basket-alert text-center" role="alert">'
-                                    + response.message + '</div>'
-                                );
-                                setTimeout(function () {
-                                    $('.add-to-basket-alert').remove();
-                                }, 5000);
-                            }
-                        });
-                    }
-                });
-            }
-        });
-
-        $(document).on('click', '[data-attr="color"] button', function (e) {
-            $('#pulpoModal').css('display','block').css('display','none');
-            var variant = $(this).find('span.color-value').data('attr-value').toLowerCase();
-            pulpoar.applyVariantsWithCatalog([variant]);
-        });
-
-        $(document).on('click', '#toggle-pulpo', function (e) {
-            $('#pulpo-image-embed').toggleClass('d-none');
-            $('.primary-images').toggleClass('d-none');
-        });
+        showMessage(response.error, response.message);
+    }).fail(function () {
+        // Unlike the "error" option, this also runs when a store's "beforeSend" cancels the request
+        addNextToCart();
+        showMessage(true, errorMessage);
     });
 }
 
-module.exports = {
-    events: events
-};
+$(function () {
+    $(document).on('click', '#toggle-pulpo', function () {
+        $('#pulpo-image-embed').toggleClass('d-none');
+        $('.primary-images').toggleClass('d-none');
+    });
+
+    // The SDK script can be missing: no URL configured, blocked or offline
+    if (typeof pulpoar === 'undefined') {
+        return;
+    }
+
+    pulpoar.onAddToCart(function (variants) {
+        pendingVariants = pendingVariants.concat(variants);
+        if (!isAdding) {
+            addNextToCart();
+        }
+    });
+
+    // Page opened with a shade already chosen. The SDK holds the call until the try-on is ready.
+    var currentVariant = $('[data-pulpo-variant]').attr('data-pulpo-variant');
+    if (currentVariant) {
+        pulpoar.applyVariantsWithCatalog([currentVariant]);
+    }
+
+    // SFRA event. It also fires for quantity changes, which must not reset a shade chosen in the try-on.
+    $('body').on('product:afterAttributeSelect', function (e, response) {
+        var product = response.data.product;
+        // Quick views show another product
+        if (response.container.closest('.modal').length > 0) {
+            return;
+        }
+        // Until every attribute is chosen this is still the master
+        if (product.productType === 'variant' && product.id !== currentVariant) {
+            pulpoar.applyVariantsWithCatalog([product.id]);
+        }
+        // Also remembers the master, so that a shade can be cleared and chosen again
+        currentVariant = product.id;
+    });
+});

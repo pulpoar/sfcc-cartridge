@@ -1,9 +1,10 @@
 {
   "name": "plugin_pulpoar",
-  "version": "0.0.1",
+  "version": "0.1.0",
   "description": "New overlay cartridge",
   "main": "index.js",
   "scripts": {
+    "test": "mocha test/unit",
     "lint": "sgmf-scripts --lint js && sgmf-scripts --lint css",
     "lint:fix": "sgmf-scripts --lint js --fix && sgmf-scripts --lint css --fix",
     "upload": "sgmf-scripts --upload -- ",
